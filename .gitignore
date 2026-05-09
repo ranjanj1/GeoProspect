@@ -1,0 +1,48 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Raw data (too large / licensed — regenerate via pipeline)
+data
+
+# Derived pipeline outputs (regenerable)
+data/processed/*.parquet
+
+# Trained model weights (regenerable)
+models/*.pkl
+models/*.pt
+
+# MLflow experiment tracking (local only)
+mlruns/
+
+# Private / interview files
+GeoProspect_Zanskar_Deck.pptx
+InterviewPrompt.png
+context.txt
+logs.txt
+CLAUDE.md
+
+# Jupyter
+notebooks/
+.ipynb_checkpoints/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Env files
+.env
+.env.*
+.venv
