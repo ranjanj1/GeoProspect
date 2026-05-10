@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ThermalRank — Geothermal Prospectivity</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app" data-left="open" data-right="open" data-dock="open">
+
+    <!-- TOP BAR -->
+    <div id="topbar">
+      <div class="brand">
+        <div class="brand-mark"></div>
+        <div>
+          ThermalRank
+          <div class="sub">Western US · geothermal prospectivity</div>
+        </div>
+      </div>
+
+      <button class="btn icon ghost" id="left-toggle" title="Toggle layers panel ([)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="7" height="16" rx="1"/><path d="M14 8h7M14 12h7M14 16h7"/></svg>
+      </button>
+
+      <div class="search">
+        <span class="search-icon">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        </span>
+        <input id="search-input" placeholder="Search city, site, or coords (lat, lon)" autocomplete="off" spellcheck="false">
+        <div id="search-results" class="search-results"></div>
+      </div>
+
+      <div class="tb-status" id="status-counts"></div>
+
+      <div class="tb-spacer"></div>
+
+      <div class="tb-actions">
+        <button class="btn icon ghost" id="theme-toggle" title="Toggle theme">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        </button>
+        <button class="btn icon ghost" id="tool-help" title="Shortcuts (?)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.5-2.5 2-2.5 4"/><path d="M12 17h.01"/></svg>
+        </button>
+        <button class="btn primary" id="tool-export" title="Export session">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          Export
+        </button>
+        <button class="btn icon ghost" id="right-toggle" title="Toggle detail panel (])">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="14" y="4" width="7" height="16" rx="1"/><path d="M3 8h7M3 12h7M3 16h7"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- LEFT SIDEBAR -->
+    <aside id="left"></aside>
+    <div id="left-handle" class="panel-handle" style="display:none">
+      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 6 15 12 9 18"/></svg>
+    </div>
+
+    <!-- MAP / MAIN -->
+    <main id="main">
+      <div id="map"></div>
+
+      <!-- Map tools (top-left) -->
+      <div id="map-tools" class="map-overlay">
+        <button class="tool-btn" id="tool-pin" title="Pinpoint location (P)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-7.5-7-12a7 7 0 1 1 14 0c0 4.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>
+          <span class="tool-tip">Pinpoint location · P</span>
+        </button>
+        <button class="tool-btn" id="tool-locate" title="Recenter">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+          <span class="tool-tip">Recenter map</span>
+        </button>
+      </div>
+
+      <!-- Zoom + coord readout (bottom-right) -->
+      <div id="map-info" class="map-overlay">
+        <div id="zoom-ctrl">
+          <button id="zoom-in" title="Zoom in (+)">+</button>
+          <button id="zoom-out" title="Zoom out (-)">−</button>
+        </div>
+        <div class="coord-readout" id="coord-readout">
+          <span class="label">LAT</span><strong>—</strong>
+          <span class="label">LON</span><strong>—</strong>
+        </div>
+      </div>
+
+      <!-- Legend -->
+      <div id="legend" class="map-overlay"></div>
+
+      <!-- Bottom dock -->
+      <div id="dock">
+        <div class="dock-tabs">
+          <button class="dock-tab active" data-tab="distributions">Distributions</button>
+          <button class="dock-tab" data-tab="kde">KDE separation</button>
+          <button class="dock-tab" data-tab="top">Top targets</button>
+          <button class="dock-tab" data-tab="corr">Correlation</button>
+          <div class="dock-spacer"></div>
+          <button id="dock-toggle" title="Collapse">▾</button>
+        </div>
+        <div class="dock-content" id="dock-content"></div>
+      </div>
+    </main>
+
+    <!-- RIGHT DETAIL PANEL -->
+    <aside id="right"></aside>
+    <div id="right-handle" class="panel-handle" style="display:none">
+      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 6 9 12 15 18"/></svg>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast"></div>
+
+  <!-- Help -->
+  <div id="help-modal">
+    <div class="card">
+      <h2>Keyboard shortcuts</h2>
+      <div class="row"><span class="label">Toggle pin tool</span><kbd>P</kbd></div>
+      <div class="row"><span class="label">Focus search</span><kbd>/</kbd></div>
+      <div class="row"><span class="label">Zoom in / out</span><span><kbd>+</kbd><kbd>−</kbd></span></div>
+      <div class="row"><span class="label">Toggle layers panel</span><kbd>[</kbd></div>
+      <div class="row"><span class="label">Toggle detail panel</span><kbd>]</kbd></div>
+      <div class="row"><span class="label">Help</span><kbd>?</kbd></div>
+      <div class="row"><span class="label">Cancel / close</span><kbd>Esc</kbd></div>
+      <div style="margin-top:14px;text-align:right">
+        <button class="btn" data-close>Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
