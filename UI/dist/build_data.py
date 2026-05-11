@@ -188,9 +188,21 @@ def main() -> None:
     )
     sites_keep = ["name", "lat", "lon", "type", "state"]
     sites_df = sites_df[[c for c in sites_keep if c in sites_df.columns]].copy()
-    sites_df["name"] = sites_df["name"].fillna("Unnamed")
+    sites_df["name"] = sites_df["name"].fillna("Unnamed").astype(str)
     sites_df["state"] = sites_df.get("state", pd.Series([""] * len(sites_df))).fillna("")
-    log(f"Sites: {len(sites_df):,}")
+    # 1,395 of 1,694 low-temp sites have numeric "names" (flow ratios, not labels).
+    # Replace those with a type-based fallback so the UI shows something readable.
+    type_label = {
+        "operating-power-plant":  "Operating geothermal site",
+        "developing-power-plant": "Developing geothermal site",
+        "low-temp-hydrothermal":  "Low-temp hydrothermal",
+    }
+    is_numeric = sites_df["name"].str.match(r"^-?\d+\.?\d*$")
+    sites_df.loc[is_numeric, "name"] = sites_df.loc[is_numeric].apply(
+        lambda r: f"{type_label.get(r.get('type'), 'Hydrothermal site')} ({r.get('state','')} {r['lat']:.2f}, {r['lon']:.2f})".strip(),
+        axis=1,
+    )
+    log(f"Sites: {len(sites_df):,} ({int(is_numeric.sum()):,} numeric names relabeled)")
 
     # ── Scored grid (+ optional CNN merge) ────────────────────────────
     sg = pd.read_parquet(DATA / "processed/scored_grid.parquet")
