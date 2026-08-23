@@ -51,7 +51,9 @@
       tab: 'distributions',
     },
     leftOpen: true,
-    rightOpen: true,
+    // Starts closed: on first load it has nothing to show, and the map is the
+    // point. Dropping a pin opens it automatically.
+    rightOpen: false,
   };
 
   function saveTheme() { localStorage.setItem('gp.theme', state.theme); }
@@ -472,7 +474,7 @@
     $('#tool-pin').classList.toggle('active', on);
   }
 
-  function setActivePin(detail, focus) {
+  function setActivePin(detail) {
     state.activePin = detail;
     if (activeMarker) { map.removeLayer(activeMarker); activeMarker = null; }
     if (detail) {
@@ -483,9 +485,9 @@
           iconSize: [22, 22], iconAnchor: [11, 22],
         }),
       }).addTo(map);
-      if (focus) {
-        if (!state.rightOpen) toggleRight();
-      }
+      if (!state.rightOpen) toggleRight();
+    } else if (state.rightOpen) {
+      toggleRight();
     }
     renderRight();
   }
@@ -502,7 +504,7 @@
   map.on('click', (e) => {
     if (!state.pinMode) return;
     const detail = makeLocationDetail(e.latlng.lat, e.latlng.lng);
-    setActivePin(detail, true);
+    setActivePin(detail);
   });
 
   map.on('mousemove', (e) => {
@@ -1120,7 +1122,7 @@
       $$('tr[data-fly]').forEach(tr => tr.addEventListener('click', () => {
         const [la, lo] = tr.dataset.fly.split(',').map(Number);
         map.flyTo([la, lo], 7, { duration: 0.6 });
-        setActivePin(makeLocationDetail(la, lo), true);
+        setActivePin(makeLocationDetail(la, lo));
       }));
     } else if (tab === 'corr') {
       // Correlation matrix + Gravity vs HF scatter (mirrors app.py:cb_corr)
@@ -1442,7 +1444,7 @@
       e.preventDefault();
       const [la, lo] = r.dataset.fly.split(',').map(Number);
       map.flyTo([la, lo], 7, { duration: 0.6 });
-      setActivePin(makeLocationDetail(la, lo, r.dataset.name), true);
+      setActivePin(makeLocationDetail(la, lo, r.dataset.name));
       res.classList.remove('open');
     }));
   }
@@ -1514,16 +1516,22 @@
     });
   }
 
+  // Both panels render from state, so the markup and the flags cannot drift
+  // apart when a default changes.
+  function syncPanels() {
+    $('#app').dataset.left = state.leftOpen ? 'open' : 'closed';
+    $('#app').dataset.right = state.rightOpen ? 'open' : 'closed';
+    $('#left-handle').style.display = state.leftOpen ? 'none' : 'flex';
+    $('#right-handle').style.display = state.rightOpen ? 'none' : 'flex';
+  }
   function toggleLeft() {
     state.leftOpen = !state.leftOpen;
-    $('#app').dataset.left = state.leftOpen ? 'open' : 'closed';
-    $('#left-handle').style.display = state.leftOpen ? 'none' : 'flex';
+    syncPanels();
     setTimeout(() => map.invalidateSize(), 220);
   }
   function toggleRight() {
     state.rightOpen = !state.rightOpen;
-    $('#app').dataset.right = state.rightOpen ? 'open' : 'closed';
-    $('#right-handle').style.display = state.rightOpen ? 'none' : 'flex';
+    syncPanels();
     setTimeout(() => map.invalidateSize(), 220);
   }
 
@@ -1535,6 +1543,7 @@
   renderDockTabs();
   bindSearch();
   bindUI();
+  syncPanels();
 
   // initial render after tile load
   setTimeout(() => { dataLayer.redraw(); renderCharts(); }, 50);
