@@ -71,22 +71,27 @@
     worldCopyJump: false,
   }).setView([39.5, -113.5], 5);
 
-  const tileUrls = {
-    dark:  'https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png',
-    light: 'https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png',
-  };
-  let baseLayer = L.tileLayer(tileUrls[state.theme], {
-    attribution: '&copy; OpenStreetMap, CARTO',
-    subdomains: 'abcd', maxZoom: 19,
-  }).addTo(map);
+  // The background (land, water, roads, borders) is OpenFreeMap, which is free
+  // and needs no API key. The data draws first and doesn't depend on it.
+  const baseStyles = { dark: 'dark', light: 'positron' };
+  const baseCredit = '<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a>'
+    + ' &copy; <a href="https://openmaptiles.org/" target="_blank">OpenMapTiles</a>'
+    + ' &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>';
+  let baseLayer = null;
 
-  function swapBaseLayer() {
-    map.removeLayer(baseLayer);
-    baseLayer = L.tileLayer(tileUrls[state.theme], {
-      attribution: '&copy; OpenStreetMap, CARTO',
-      subdomains: 'abcd', maxZoom: 19,
-    }).addTo(map);
+  async function swapBaseLayer() {
+    if (!L.maplibreGL) return;                 // its scripts didn't load
+    const theme = state.theme;
+    const res = await fetch('https://tiles.openfreemap.org/styles/' + baseStyles[theme]);
+    const style = await res.json();
+    if (theme !== state.theme) return;         // switched again while loading
+    style.layers = style.layers.filter(l => l.type !== 'symbol');   // no place names over the data
+    if (baseLayer) { baseLayer.getMaplibreMap().setStyle(style); return; }
+    const layer = L.maplibreGL({ style, attributionControl: { customAttribution: baseCredit } });
+    try { layer.addTo(map); baseLayer = layer; }
+    catch (e) { map.off(layer.getEvents(), layer); }   // no WebGL: plain background
   }
+  document.addEventListener('DOMContentLoaded', swapBaseLayer);
 
   // ---------- Canvas overlay (single canvas for all data layers) ----------
   const DataCanvasLayer = L.Layer.extend({
